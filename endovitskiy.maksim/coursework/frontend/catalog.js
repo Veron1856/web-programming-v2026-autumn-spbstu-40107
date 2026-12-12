@@ -1,5 +1,10 @@
 import {card} from './components.js';
 const pageSize = 6;
+const sortFields = {
+  released: 'По новизне',
+  popularity: 'По популярности',
+  price: 'По цене',
+};
 export function defaultFilters() {
   return {min: '', max: '', category: [], color: []};
 }
@@ -8,28 +13,26 @@ function group(goods, field, title, selected) {
   const values = [...new Set(goods.map((p) => p[field]))].sort((a, b) =>
     a.localeCompare(b, 'ru'),
   );
-  return `<fieldset><legend>${title}</legend>${values.map((v) => `<label class="check"><input type="checkbox" name="${field}" value="${v}" ${!selected.length || selected.includes(v) ? 'checked' : ''}>${v}</label>`).join('')}</fieldset>`;
+  return `<fieldset><legend>${title}</legend>${values.map((v) => `<label class="check"><input type="checkbox" name="${field}" value="${v}" ${!selected.length || selected.includes(v) ? 'checked' : ''}>${field === 'color' ? `<span class="swatch" data-color="${v}"></span>` : ''}${v}</label>`).join('')}</fieldset>`;
 }
 
 export function catalogPage(goods, state) {
   const filters = state.filters;
-  return `<p class="crumb"><a href="#home">Главная</a> / Каталог</p><h1>Каталог товаров</h1>
-    <div class="catalog-layout"><section><div class="toolbar"><span class="matches"></span><label>Сортировка
-    <select name="sort">${[
-      ['released-desc', 'Сначала новые'],
-      ['released-asc', 'Сначала старые'],
-      ['price-asc', 'Сначала дешевле'],
-      ['price-desc', 'Сначала дороже'],
-      ['popularity-desc', 'Сначала популярные'],
-      ['popularity-asc', 'Сначала менее популярные'],
-    ]
+  const prices = goods.map((p) => p.price);
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  return `<div class="page-heading"><h1>Каталог товаров</h1><span class="matches" aria-live="polite"></span></div>
+    <div class="toolbar" role="group" aria-label="Сортировка">${Object.entries(
+      sortFields,
+    )
       .map(
-        ([v, t]) =>
-          `<option value="${v}" ${v === state.sort ? 'selected' : ''}>${t}</option>`,
+        ([key, label]) =>
+          `<button type="button" data-sort="${key}">${label}<span aria-hidden="true"></span></button>`,
       )
-      .join('')}</select></label></div>
-    <div class="results"></div></section><aside class="panel filters"><h2>Фильтры</h2><form data-filter>
-    <fieldset><legend>Цена, ₽</legend><div class="price-fields"><label>От<input name="min" type="number" min="0" step="any" value="${filters.min}"></label><label>До<input name="max" type="number" min="0" step="any" value="${filters.max}"></label></div></fieldset>
+      .join('')}</div>
+    <div class="catalog-layout"><section class="results" aria-label="Товары"></section><aside class="filters"><h2 class="visually-hidden">Фильтры</h2><button type="button" class="filter-toggle secondary" aria-expanded="false" aria-controls="catalog-filters">Фильтры</button><form data-filter id="catalog-filters">
+    <fieldset><legend>Цена, ₽</legend><div class="price-fields"><label>От<input name="min" type="number" min="0" step="any" placeholder="${low}" value="${filters.min}"></label><label>До<input name="max" type="number" min="0" step="any" placeholder="${high}" value="${filters.max}"></label></div>
+    <div class="price-range"><input type="range" data-bound="min" min="${low}" max="${high}" value="${filters.min || low}" aria-label="Минимальная цена"><input type="range" data-bound="max" min="${low}" max="${high}" value="${filters.max || high}" aria-label="Максимальная цена"></div></fieldset>
     ${group(goods, 'category', 'Тип товара', filters.category)}${group(goods, 'color', 'Цвет', filters.color)}
     <button type="submit" class="primary">Показать</button><button type="button" class="secondary" data-reset>Сбросить фильтры</button></form></aside></div>`;
 }
@@ -37,6 +40,21 @@ export function catalogPage(goods, state) {
 export function showResults(goods, cart, state) {
   const {filters, sort, page} = state;
   const [key, dir] = sort.split('-');
+  document.querySelectorAll('[data-sort]').forEach((button) => {
+    const active = button.dataset.sort === key;
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute(
+      'aria-label',
+      active
+        ? `${sortFields[key]}, по ${dir === 'asc' ? 'возрастанию' : 'убыванию'}`
+        : sortFields[button.dataset.sort],
+    );
+    button.querySelector('span').textContent = active
+      ? dir === 'asc'
+        ? ' ↑'
+        : ' ↓'
+      : '';
+  });
   const matches = goods.filter(
     (p) =>
       (!filters.category.length || filters.category.includes(p.category)) &&

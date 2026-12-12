@@ -7,7 +7,13 @@ import {
   money,
 } from './components.js';
 import {catalogPage, defaultFilters, showResults} from './catalog.js';
-import {cartPage, cartRows, checkout, historyList} from './cart.js';
+import {
+  cartMessage,
+  cartPage,
+  cartRows,
+  checkout,
+  historyList,
+} from './cart.js';
 
 const main = document.querySelector('main');
 const dialog = document.querySelector('dialog');
@@ -114,13 +120,11 @@ function header() {
 function drawCart() {
   const area = main.querySelector('.purchases');
   if (!Object.keys(cart).length) {
-    area.innerHTML = success
-      ? '<div class="empty panel" role="status"><h2>Спасибо, ваш заказ успешно оформлен</h2><a href="#history">Посмотреть историю заказов</a></div>'
-      : '<div class="empty panel"><h2>Корзина пуста</h2><p>Ознакомьтесь с новинками и хитами на главной или найдите нужное в каталоге.</p><a href="#catalog">Перейти в каталог</a></div>';
+    area.innerHTML = cartMessage(success);
     return;
   }
   if (!area.querySelector('[data-checkout]')) {
-    area.innerHTML = `<div class="cart-tools"><button type="button" class="secondary" data-bulk>Удалить отмеченные</button></div><div class="cart-rows"></div>${checkout}`;
+    area.innerHTML = `<div class="cart-panel"><div class="cart-tools"><button type="button" class="text-button" data-bulk>Удалить отмеченные</button></div><div class="cart-rows"></div><div class="order-total"></div></div>${checkout}`;
   }
   area.querySelector('.cart-rows').innerHTML = cartRows(goods, cart, selected);
   area.querySelector('[data-bulk]').disabled = !selected.size;
@@ -272,6 +276,18 @@ document.addEventListener('click', async (event) => {
       main
         .querySelector(`[data-carousel="${key}"] [data-step="${d.step}"]`)
         .focus({preventScroll: true});
+    } else if (target.matches('.filter-toggle')) {
+      target.setAttribute(
+        'aria-expanded',
+        String(target.getAttribute('aria-expanded') === 'false'),
+      );
+    } else if ('sort' in d) {
+      const [field, direction] = catalog.sort.split('-');
+      const ascending =
+        field === d.sort ? direction === 'desc' : d.sort === 'price';
+      catalog.sort = `${d.sort}-${ascending ? 'asc' : 'desc'}`;
+      catalog.page = 1;
+      showResults(goods, cart, catalog);
     } else if ('page' in d) {
       catalog.page = Number(d.page);
       showResults(goods, cart, catalog);
@@ -288,11 +304,6 @@ document.addEventListener('click', async (event) => {
 
 document.addEventListener('change', (event) => {
   const el = event.target;
-  if (el.name === 'sort') {
-    catalog.sort = el.value;
-    catalog.page = 1;
-    showResults(goods, cart, catalog);
-  }
   if (el.name === 'selected') {
     const id = Number(el.value);
     if (el.checked) {
@@ -328,8 +339,24 @@ function validate(form) {
   return form.checkValidity();
 }
 document.addEventListener('input', (event) => {
-  if (event.target instanceof HTMLInputElement) {
-    event.target.setCustomValidity('');
+  const input = event.target;
+  if (input instanceof HTMLInputElement) {
+    input.setCustomValidity('');
+    const bound = input.dataset.bound;
+    if (bound) {
+      const other = input.form.querySelector(
+        `[data-bound="${bound === 'min' ? 'max' : 'min'}"]`,
+      );
+      input.value =
+        bound === 'min'
+          ? Math.min(input.valueAsNumber, other.valueAsNumber)
+          : Math.max(input.valueAsNumber, other.valueAsNumber);
+      input.form.elements[bound].value = input.value;
+    } else if (input.name === 'min' || input.name === 'max') {
+      const slider = input.form.querySelector(`[data-bound="${input.name}"]`);
+      slider.value =
+        input.value || (input.name === 'min' ? slider.min : slider.max);
+    }
   }
 });
 document.addEventListener('submit', async (event) => {

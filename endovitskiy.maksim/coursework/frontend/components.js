@@ -21,10 +21,10 @@ export function controls(id, count) {
 export function card(p, cart, shopping) {
   return `<article class="product" data-product="${p.id}">
     <div class="product-image">${picture(p)}${tags(p)}</div>
-    <div class="product-info"><div class="meta"><span>${p.category}</span>${rating(p)}</div>
-    <h3><button type="button" class="product-link" data-details="${p.id}">${p.name}</button></h3>
-    <span class="muted">${p.color}</span><div class="product-bottom"><strong>${money(p.price)}</strong>
-    ${shopping ? `<span class="buy" data-controls="${p.id}">${controls(p.id, cart[p.id])}</span>` : ''}</div></div></article>`;
+    <div class="product-info"><strong class="price">${money(p.price)}</strong>
+    <h3><button type="button" class="product-link" data-details="${p.id}">${p.name}, ${p.color.toLowerCase()}</button></h3>
+    ${rating(p)}
+    ${shopping ? `<div class="buy" data-controls="${p.id}">${controls(p.id, cart[p.id])}</div>` : ''}</div></article>`;
 }
 
 export function details(p, cart, user) {
@@ -40,28 +40,34 @@ export function details(p, cart, user) {
 export function carousel(goods, key, offset) {
   const list = goods.filter((p) => (key === 'hits' ? p.isHit : p.isNew));
   const shown = Array.from(
-    {length: Math.min(4, list.length)},
+    {length: Math.min(3, list.length)},
     (_, i) => list[(i + offset) % list.length],
   );
+  const hits = key === 'hits';
   return `<section class="collection" data-carousel="${key}"><div class="section-head">
-  <h2>${key === 'hits' ? 'Хиты продаж' : 'Новинки'}</h2><div class="arrows">
-  <button type="button" data-step="-1" aria-label="Предыдущие товары">←</button>
-  <button type="button" data-step="1" aria-label="Следующие товары">→</button></div></div>
-  <div class="shelf">${shown.map((p) => card(p, {}, false)).join('')}</div></section>`;
+  <img src="/assets/icons/${hits ? 'fire' : 'sparkles'}.png" alt="" width="36" height="36">
+  <h2>${hits ? 'Хиты продаж' : 'Новинки'}</h2>
+  <p>${hits ? 'Самые популярные гаджеты по выбору покупателей.' : 'Последние поступления в нашем каталоге.'}</p></div>
+  <div class="carousel-window"><div class="shelf">${shown.map((p) => card(p, {}, false)).join('')}</div>
+  <button type="button" class="previous" data-step="-1" aria-label="Предыдущие товары">‹</button>
+  <button type="button" class="next" data-step="1" aria-label="Следующие товары">›</button></div></section>`;
 }
 
 export function home(goods, offsets) {
-  const hero = goods.find((p) => p.id === 3);
-  return `<section class="hero"><div class="hero-copy"><p class="hero-category">Беспроводные наушники</p><h1>Музыка<br>без проводов</h1>
-  <p class="hero-text">Накладная гарнитура с мягкими амбушюрами для любимых альбомов и долгих разговоров.</p>
-  <a class="primary" href="#catalog">Перейти в каталог <span aria-hidden="true">↗</span></a></div>
-  <div class="hero-art"><div class="record"></div>${picture(hero)}<button type="button" data-details="${hero.id}" class="hero-price" aria-label="Подробнее о гарнитуре за ${money(hero.price)}">${money(hero.price)} ↗</button></div></section>
+  return `<h1 class="visually-hidden">Магазин Gadget Hub</h1>
+  <a href="#catalog" class="hero"><img src="/assets/banner.webp" alt="Super Sale — скидка 10% на робота Reddy Air. Перейти в каталог"></a>
   ${carousel(goods, 'hits', offsets.hits)}${carousel(goods, 'new', offsets.new)}
-  <section class="benefits"><div><h3>Доставка в день заказа</h3><p>Курьером по Санкт-Петербургу</p></div><div><h3>Оригинальные товары</h3><p>С гарантией производителя</p></div><div><h3>Самовывоз</h3><p>Ежедневно с 10:00 до 20:00</p></div></section>
-  <section class="contacts"><h2>Контакты</h2><p>Санкт-Петербург, Политехническая ул., 29</p><a href="tel:+78125550112">+7&nbsp;(812)&nbsp;555&#8209;01&#8209;12</a></section>`;
+  <section class="home-section"><h2>Преимущества</h2><div class="benefits">
+  <div><img src="/assets/icons/rocket.png" alt=""><h3>Доставка в день заказа</h3></div>
+  <div><img src="/assets/icons/refund.png" alt=""><h3>Возврат товаров</h3></div>
+  <div><img src="/assets/icons/original.png" alt=""><h3>Оригинальные товары с гарантией</h3></div></div></section>
+  <section class="home-section"><h2>Контакты</h2><div class="contacts">
+  <a href="tel:+78125550112"><img src="/assets/icons/phone.png" alt="">+7&nbsp;(812)&nbsp;555&#8209;01&#8209;12</a>
+  <a href="mailto:gadget@hub.ru"><img src="/assets/icons/mail.png" alt="">gadget@hub.ru</a>
+  <span><img src="/assets/icons/pin.png" alt="">Санкт-Петербург, Политехническая ул., 29</span></div></section>`;
 }
 
-export const loginPage = `<section class="auth panel"><p class="crumb"><a href="#home">Главная</a> / Вход</p><h1>Вход в магазин</h1>
-  <form data-login novalidate><label>Имя пользователя<input name="login" autocomplete="username" required><small>Заполните обязательное поле</small></label>
+export const loginPage = `<section class="auth"><div class="auth-inner"><h1>Добро пожаловать!</h1>
+  <form data-login novalidate><label>Логин<input name="login" autocomplete="username" required><small>Заполните обязательное поле</small></label>
   <label>Пароль<input type="password" name="password" autocomplete="current-password" required><small>Заполните обязательное поле</small></label>
-  <button class="primary" type="submit">Войти</button></form></section>`;
+  <button class="primary" type="submit">Войти</button><p class="muted">Демо-доступ: student / gadget12</p></form></div></section>`;
